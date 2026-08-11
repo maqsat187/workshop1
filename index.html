@@ -98,6 +98,8 @@
 
   <div id="history" style="display:none;">
     <h2>Нәтижелер тарихы</h2>
+    <p id="history-error" style="display:none; color:#b00020; font-weight:bold;"></p>
+    <p id="history-empty" style="display:none;">Әзірге сақталған нәтиже жоқ.</p>
     <table id="history-table">
       <thead><tr><th>Оқушы</th><th>Тур</th><th>Сынып</th><th>Күні</th><th>Балл</th><th></th></tr></thead>
       <tbody id="history-body"></tbody>
@@ -4704,7 +4706,16 @@
         answers,
       },
     });
-    if (error) console.error(error);
+    if (error) {
+      console.error(error);
+      const warn = document.createElement("div");
+      warn.style.color = "#b00020";
+      warn.style.fontWeight = "bold";
+      warn.textContent =
+        "Назар аударыңыз: нәтиже дерекқорға сақталмады (" + (error.message || "белгісіз қате") +
+        "). Тарихта бұл əрекет көрінбейді.";
+      result.insertBefore(warn, result.firstChild);
+    }
 
     document.getElementById("history").style.display = "block";
     loadHistory();
@@ -4823,6 +4834,11 @@
   async function loadHistory() {
     if (!currentStudent) return;
 
+    const errorBox = document.getElementById("history-error");
+    const emptyBox = document.getElementById("history-empty");
+    errorBox.style.display = "none";
+    emptyBox.style.display = "none";
+
     let query = client
       .from("workshop_data")
       .select("*")
@@ -4837,7 +4853,17 @@
 
     if (error) {
       console.error(error);
+      errorBox.textContent =
+        "Тарихты жүктеу кезінде қате шықты: " + (error.message || JSON.stringify(error)) +
+        ". Supabase жобасының дерекқорға қосылуын тексеріңіз (URL/кілт/кесте/рұқсаттар).";
+      errorBox.style.display = "block";
+      document.getElementById("history-table").style.display = "none";
       return;
+    }
+    document.getElementById("history-table").style.display = "";
+
+    if (!data || data.length === 0) {
+      emptyBox.style.display = "block";
     }
 
     const body = document.getElementById("history-body");
